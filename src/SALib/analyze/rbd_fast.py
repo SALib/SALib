@@ -56,10 +56,13 @@ def analyze(
     ----------
     problem : dict
         The problem definition
-    X : numpy.array
-        A NumPy array containing the model inputs
-    Y : numpy.array
-        A NumPy array containing the model outputs
+    X : numpy.ndarray
+        A two-dimensional array of shape (N, D), with one row per model run
+        and one column per factor, in the order given by ``problem["names"]``.
+    Y : numpy.ndarray
+        A one-dimensional array of shape (N,), with one scalar output per
+        model run. Each ``Y[i]`` must be the output for ``X[i]``. When
+        reordering the data, apply the same permutation to both arrays.
     M : int
         The interference parameter, i.e., the number of harmonics to sum in
         the Fourier series decomposition (default 10)
