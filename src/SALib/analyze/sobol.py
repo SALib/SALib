@@ -315,7 +315,8 @@ def separate_output_values(Y, D, N, calc_second_order):
 
 def _bootstrap_counts(A, B, r):
     """Count matrix C[n, i] of draws of row n in resample i, so the mean of g on
-    resample i is (g @ C)[i] / N; also var and ptp of r_[A[r], B[r]]."""
+    resample i is (g @ C)[i] / N. Returns (C, y_var, y_ptp): the variance of
+    r_[A[r], B[r]] per resample, and its range over all drawn rows."""
     N, R = r.shape
     C = np.bincount((r * R + np.arange(R)).ravel(), minlength=N * R)
     C = C.reshape(N, R).astype(np.float64)
@@ -355,28 +356,49 @@ def _second_order_resampled(A, ABk, BAj, B, boot, S1j, S1k):
     return _resampled_ratio(BAj * ABk - A * B, *boot) - S1j - S1k
 
 
+def _s1(Z, A, AB, BA, B, boot, j, k):
+    return first_order(A, AB[:, j], B)
+
+
+def _s1_conf(Z, A, AB, BA, B, boot, j, k):
+    return Z * _first_order_resampled(A, AB[:, j], B, boot).std(ddof=1)
+
+
+def _st(Z, A, AB, BA, B, boot, j, k):
+    return total_order(A, AB[:, j], B)
+
+
+def _st_conf(Z, A, AB, BA, B, boot, j, k):
+    return Z * _total_order_resampled(A, AB[:, j], B, boot).std(ddof=1)
+
+
+def _s2(Z, A, AB, BA, B, boot, j, k):
+    return second_order(A, AB[:, j], AB[:, k], BA[:, j], B)
+
+
+def _s2_conf(Z, A, AB, BA, B, boot, j, k):
+    S1j = _first_order_resampled(A, AB[:, j], B, boot)
+    S1k = _first_order_resampled(A, AB[:, k], B, boot)
+    S2 = _second_order_resampled(A, AB[:, k], BA[:, j], B, boot, S1j, S1k)
+    return Z * S2.std(ddof=1)
+
+
+# Task name from create_task_list -> function computing that index
+_PARALLEL_TASKS = {
+    "S1": _s1,
+    "S1_conf": _s1_conf,
+    "ST": _st,
+    "ST_conf": _st_conf,
+    "S2": _s2,
+    "S2_conf": _s2_conf,
+}
+
+
 def sobol_parallel(Z, A, AB, BA, B, r, tasks):
     boot = _bootstrap_counts(A, B, r)
-    sobol_indices = []
-    for d, j, k in tasks:
-        if d == "S1":
-            s = first_order(A, AB[:, j], B)
-        elif d == "S1_conf":
-            s = Z * _first_order_resampled(A, AB[:, j], B, boot).std(ddof=1)
-        elif d == "ST":
-            s = total_order(A, AB[:, j], B)
-        elif d == "ST_conf":
-            s = Z * _total_order_resampled(A, AB[:, j], B, boot).std(ddof=1)
-        elif d == "S2":
-            s = second_order(A, AB[:, j], AB[:, k], BA[:, j], B)
-        elif d == "S2_conf":
-            S1j = _first_order_resampled(A, AB[:, j], B, boot)
-            S1k = _first_order_resampled(A, AB[:, k], B, boot)
-            s = Z * _second_order_resampled(A, AB[:, k], BA[:, j], B, boot, S1j, S1k)
-            s = s.std(ddof=1)
-        sobol_indices.append([d, j, k, s])
-
-    return sobol_indices
+    return [
+        [d, j, k, _PARALLEL_TASKS[d](Z, A, AB, BA, B, boot, j, k)] for d, j, k in tasks
+    ]
 
 
 def create_task_list(D, calc_second_order, n_processors):
