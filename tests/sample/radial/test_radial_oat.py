@@ -79,3 +79,30 @@ if __name__ == "__main__":
 
     test_mc_oat_sample()
     test_mc_oat()
+
+
+def test_radial_ee_skips_zero_steps():
+    """Elementary effects of a linear model equal its coefficients exactly.
+
+    Radial Sobol' samples contain perturbation points that coincide with the
+    baseline in the perturbed coordinate. Their elementary effect is undefined
+    (0/0) and must not be counted as a zero effect.
+    """
+    coeffs = np.array([4.0, 2.0, 1.0, 0.0])
+    problem = {
+        "num_vars": 4,
+        "names": ["a", "b", "c", "d"],
+        "bounds": [[0, 2], [1, 2], [-2, 2], [0, 5]],
+    }
+    num_sample_sets = 100
+
+    X = r_sample(problem, num_sample_sets, seed=1)
+    nth = problem["num_vars"] + 1
+    # The sample contains coincident coordinates for the first parameter.
+    assert np.any(X[0::nth, 0] == X[1::nth, 0])
+
+    Si = ree_analyze(problem, X, X @ coeffs, num_sample_sets, seed=1)
+
+    np.testing.assert_allclose(Si["mu"], coeffs)
+    np.testing.assert_allclose(Si["mu_star"], coeffs)
+    np.testing.assert_allclose(Si["sigma"], 0, atol=1e-12)
