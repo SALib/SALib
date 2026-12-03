@@ -5,6 +5,11 @@ from . import common_args
 from . import sobol_sequence
 from ..util import scale_samples, read_param_file, handle_seed
 
+# Distributions whose first two `bounds` entries are the lower and upper limit
+# of the sampled values. For other distributions (e.g. `norm`, `lognorm`,
+# `weibull`) `bounds` holds distribution parameters and must not clip values.
+_RANGE_DISTS = ("unif", "logunif", "triang", "truncnorm")
+
 
 def sample(
     problem: Dict,
@@ -56,6 +61,9 @@ def sample(
 
     D = problem["num_vars"]
     bounds = problem["bounds"]
+    dists = problem.get("dists")
+    if dists is None:
+        dists = ["unif"] * D
 
     # Create base sequence - could be any type of sampling
     base_sequence = sobol_sequence.sample(N + skip_values, D)
@@ -76,8 +84,9 @@ def sample(
             bnd_j = bounds[j]
             temp[j] = base_sequence[i, j] * delta
             dgsm_sequence[index, :] = base_sequence[i, :] + temp
-            dgsm_sequence[index, j] = min(dgsm_sequence[index, j], bnd_j[1])
-            dgsm_sequence[index, j] = max(dgsm_sequence[index, j], bnd_j[0])
+            if dists[j] in _RANGE_DISTS:
+                dgsm_sequence[index, j] = min(dgsm_sequence[index, j], bnd_j[1])
+                dgsm_sequence[index, j] = max(dgsm_sequence[index, j], bnd_j[0])
             index += 1
 
     return dgsm_sequence

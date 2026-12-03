@@ -36,6 +36,10 @@ https://keepachangelog.com/en/1.0.0/
   `[start, end, peak]` instead (#720).
 - ProblemSpec.analyze raises for a problem whose parameters all share one group,
   for every method, as read_param_file already did (#717).
+- Finite difference (DGSM) sampling no longer clips perturbed values to `bounds`
+  for distributions whose `bounds` are parameters (`norm`, `lognorm`,
+  `weibull`) rather than a value range (#731). Exact samples for these
+  distributions change.
 
 ## [1.4.5]
 
