@@ -109,7 +109,7 @@ def analyze(
     if seed is not None:
         np.random.seed(seed)
 
-    ee = np.zeros((sample_sets, num_vars))
+    ee = np.full((sample_sets, num_vars), np.nan)
 
     X_base = X[0::nth]
     Y_base = Y[0::nth]
@@ -120,11 +120,12 @@ def analyze(
         # which is the perturbation point
         x_tmp = X_base[:, i] - X[pos::nth, i]
 
-        # Convert zero division nan to 0
-        try:
-            ee[:, i] = np.nan_to_num((Y_base - Y[pos::nth]) / x_tmp)
-        except ZeroDivisionError:
-            ee[:, i] = 0.0
+        # A perturbation point can coincide with the baseline in the perturbed
+        # coordinate (Sobol' sequences repeat values). Its elementary effect is
+        # undefined (0/0), so it is left as NaN and excluded from the
+        # statistics rather than counted as a zero effect.
+        step = x_tmp != 0
+        ee[step, i] = (Y_base[step] - Y[pos::nth][step]) / x_tmp[step]
     # End for
 
     group_names, _ = extract_group_names(problem)
@@ -133,12 +134,12 @@ def analyze(
         (k, [None] * len(group_names)) for k in ["names", "mu", "mu_star", "sigma"]
     )
 
-    mu = np.average(ee, axis=0)
-    mu_star = np.average(np.abs(ee), axis=0)
+    mu = np.nanmean(ee, axis=0)
+    mu_star = np.nanmean(np.abs(ee), axis=0)
     mu_star_conf = compute_radial_ee_confidence(
         ee, sample_sets, num_resamples, conf_level
     )
-    sigma = np.std(ee, ddof=1, axis=0)
+    sigma = np.nanstd(ee, ddof=1, axis=0)
 
     if len(group_names) < num_vars:
         groupings, _ = compute_groups_matrix(problem["groups"])
@@ -201,7 +202,7 @@ def compute_radial_ee_confidence(
     ee_resampled = ee[resample_index]
 
     # Compute average of the absolute values over each of the resamples
-    mu_star_resampled = np.average(np.abs(ee_resampled), axis=1)
+    mu_star_resampled = np.nanmean(np.abs(ee_resampled), axis=1)
 
     return norm.ppf(0.5 + conf_level / 2.0) * mu_star_resampled.std(ddof=1, axis=0)
 

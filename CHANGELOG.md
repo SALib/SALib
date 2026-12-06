@@ -28,6 +28,10 @@ https://keepachangelog.com/en/1.0.0/
 
 ### Fixed
 
+- Radial elementary effects: perturbation points that coincide with the
+  baseline in the perturbed coordinate (as radial Sobol' samples contain) no
+  longer count as zero effects. Their undefined effects are excluded from
+  `mu`, `mu_star`, `sigma` and the `mu_star_conf` bootstrap.
 - Method CLIs: PAWN and RSA use their analysis defaults when optional arguments
   are omitted, and radial elementary effects reads the resample option (#712).
 - Delta analysis: the bias reduction for `delta_raw` now lowers the estimate as
