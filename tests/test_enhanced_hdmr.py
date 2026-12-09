@@ -146,3 +146,37 @@ def test_enhanced_hdmr_max_order_two():
     d = problem["num_vars"]
     assert np.all(np.isfinite(Si["ST"][:d]))
     assert_array_less(Si["S"][:d], Si["ST"][:d] + 1e-12)
+
+
+def test_analyze_does_not_mutate_problem():
+    """``analyze`` must not append interaction names to the caller's problem.
+
+    ``Si["Term"]`` used to alias ``problem["names"]`` by reference, so the
+    subsequent ``Si["Term"].extend(...)`` calls for second- and third-order
+    terms leaked ``"x_1/x_2"``-style names into the caller's dict. A second
+    call then saw a length mismatch and raised a misleading ``ValueError``
+    about the number of dimensions in ``X``.
+    """
+    problem = {
+        "num_vars": 3,
+        "names": ["x_1", "x_2", "x_3"],
+        "bounds": [[0.0, 1.0]] * 3,
+    }
+    original_names = list(problem["names"])
+    X, y = _sample(problem)
+
+    Si = enhanced_hdmr.analyze(
+        problem,
+        X,
+        y,
+        max_order=2,
+        alpha=0.95,
+        print_to_console=False,
+        seed=101,
+    )
+
+    # The caller's dict must be untouched ...
+    assert problem["names"] == original_names
+    # ... while the returned terms still include the interaction terms.
+    assert len(Si["Term"]) > len(original_names)
+    assert "x_1/x_2" in Si["Term"]
