@@ -104,7 +104,7 @@ def analyze(
 
     Si["ST"] = jansen_estimator(sample_sets, st) / base_variance
     Si["ST_conf"] = compute_radial_si_confidence(
-        st, sample_sets, base_variance, num_resamples, conf_level
+        st, sample_sets, Y_base, num_resamples, conf_level
     )
     Si["names"] = problem["names"]
 
@@ -114,7 +114,7 @@ def analyze(
 def compute_radial_si_confidence(
     si: np.array,
     N: int,
-    base_variance: np.array,
+    Y_base: np.array,
     num_resamples: int = 1000,
     conf_level: float = 0.95,
 ) -> np.array:
@@ -133,6 +133,10 @@ def compute_radial_si_confidence(
     N : int
         The number of sample sets used to create `si`
 
+    Y_base : np.array
+        Model outputs at the base points of the `N` sample sets. The
+        output variance is recomputed from each bootstrap resample.
+
     num_resamples : int
         The number of bootstrap resamples of `ST` (default 1000)
 
@@ -147,14 +151,13 @@ def compute_radial_si_confidence(
     if not 0 < conf_level < 1:
         raise ValueError("Confidence level must be between 0 and 1.")
 
-    if len(si.shape) > 1:
-        num_params = si.shape[1]
-    else:
-        num_params = 1
+    # Resample whole sample sets (rows) with replacement, so each resample
+    # holds N base points together with their perturbed counterparts.
+    idx = np.random.randint(N, size=(num_resamples, N))
 
-    idx = np.random.randint(len(si), size=(num_resamples, num_params))
-
-    resampled = jansen_estimator(N, si[idx]) / base_variance
+    # (num_resamples, N, num_vars) -> (num_resamples, num_vars)
+    jansen = np.sum(si[idx] ** 2, axis=1) / (2.0 * N)
+    resampled = jansen / np.var(Y_base[idx], axis=1)[:, None]
     return norm.ppf(0.5 + conf_level / 2.0) * resampled.std(ddof=1, axis=0)
 
 
