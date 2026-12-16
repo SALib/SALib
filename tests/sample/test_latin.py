@@ -142,3 +142,75 @@ class TestLatinSample:
 
         diff = np.ptp(samples[:, 1::2], axis=1)
         assert np.all(diff == 0), "Grouped samples do not have the same values"
+
+    def test_latin_nonadjacent_group_ordering_and_seed_zero(self):
+        """Preserve first-occurrence group order, seed=0 determinism, and writable columns."""
+        grouped_problem = {
+            "num_vars": 5,
+            "names": ["x1", "x2", "x3", "x4", "x5"],
+            "bounds": [
+                [0.0, 1.0],
+                [10.0, 20.0],
+                [-5.0, 5.0],
+                [100.0, 200.0],
+                [0.0, 2.0],
+            ],
+            "groups": ["B", "A", "C", "B", "A"],
+        }
+        base_problem = {
+            "num_vars": 3,
+            "names": ["g_B", "g_A", "g_C"],
+            "bounds": [[0.0, 1.0], [0.0, 1.0], [0.0, 1.0]],
+        }
+
+        actual = sample(grouped_problem, 8, seed=0)
+        repeat = sample(grouped_problem, 8, seed=0)
+        base = sample(base_problem, 8, seed=0)
+
+        np.testing.assert_array_equal(actual, repeat)
+
+        expected = np.column_stack(
+            [
+                base[:, 0],
+                base[:, 1] * 10.0 + 10.0,
+                base[:, 2] * 10.0 - 5.0,
+                base[:, 0] * 100.0 + 100.0,
+                base[:, 1] * 2.0,
+            ]
+        )
+        np.testing.assert_array_equal(actual, expected)
+
+        assert actual.flags.writeable
+        col3_before = actual[:, 3].copy()
+        actual[:, 0] = -1.0
+        np.testing.assert_array_equal(actual[:, 3], col3_before)
+
+    def test_latin_single_sample_and_single_group_edge_cases(self):
+        """Handle N=1 for ungrouped and single-group problems with writable storage."""
+        ungrouped = {
+            "num_vars": 3,
+            "names": ["x1", "x2", "x3"],
+            "bounds": [[-2.0, -1.0], [0.0, 10.0], [5.0, 6.0]],
+        }
+        out_ungrouped = sample(ungrouped, 1, seed=0)
+        assert out_ungrouped.shape == (1, 3)
+        assert out_ungrouped.flags.writeable
+        assert -2.0 <= out_ungrouped[0, 0] <= -1.0
+        assert 0.0 <= out_ungrouped[0, 1] <= 10.0
+        assert 5.0 <= out_ungrouped[0, 2] <= 6.0
+
+        single_group = {
+            "num_vars": 3,
+            "names": ["x1", "x2", "x3"],
+            "bounds": [[0.0, 1.0], [10.0, 20.0], [-1.0, 1.0]],
+            "groups": ["G", "G", "G"],
+        }
+        out_grouped = sample(single_group, 1, seed=0)
+        assert out_grouped.shape == (1, 3)
+        assert out_grouped.flags.writeable
+        u = out_grouped[0, 0]
+        assert 0.0 <= u <= 1.0
+        np.testing.assert_allclose(out_grouped[0, 1], 10.0 + 10.0 * u)
+        np.testing.assert_allclose(out_grouped[0, 2], -1.0 + 2.0 * u)
+        out_grouped[0, 0] = -99.0
+        np.testing.assert_allclose(out_grouped[0, 1], 10.0 + 10.0 * u)
