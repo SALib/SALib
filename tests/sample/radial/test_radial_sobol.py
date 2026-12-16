@@ -82,6 +82,15 @@ def test_radial_jansen_G10():
     ), "Mismatch in identified vs expected sensitive parameters."
 
 
+def test_radial_sobol_scales_to_dists():
+    """Uniform dists must give the same samples as no dists."""
+    problem = {"num_vars": 2, "names": ["a", "b"], "bounds": [[10, 20], [100, 200]]}
+    expected = r_sample(problem, 8, seed=1)
+
+    problem["dists"] = ["unif", "unif"]
+    assert_allclose(r_sample(problem, 8, seed=1), expected)
+
+
 if __name__ == "__main__":
     test_radial_jansen_G4()
     test_radial_jansen_G10()
