@@ -104,7 +104,7 @@ def analyze(
 
     Si["ST"] = jansen_estimator(sample_sets, st) / base_variance
     Si["ST_conf"] = compute_radial_si_confidence(
-        st, sample_sets, Y_base, num_resamples, conf_level
+        st, sample_sets, base_variance, num_resamples, conf_level, Y_base=Y_base
     )
     Si["names"] = problem["names"]
 
@@ -114,9 +114,10 @@ def analyze(
 def compute_radial_si_confidence(
     si: np.array,
     N: int,
-    Y_base: np.array,
+    base_variance: np.array,
     num_resamples: int = 1000,
     conf_level: float = 0.95,
+    Y_base: np.array = None,
 ) -> np.array:
     """Uses bootstrapping where the sensitivity are resampled with
     replacement to produce a histogram of resampled metrics.
@@ -133,15 +134,20 @@ def compute_radial_si_confidence(
     N : int
         The number of sample sets used to create `si`
 
-    Y_base : np.array
-        Model outputs at the base points of the `N` sample sets. The
-        output variance is recomputed from each bootstrap resample.
+    base_variance : np.array
+        The output variance used to normalize `ST`. Used for every
+        resample when `Y_base` is not given.
 
     num_resamples : int
         The number of bootstrap resamples of `ST` (default 1000)
 
     conf_level : float
         The confidence interval level (default 0.95)
+
+    Y_base : np.array, optional
+        Model outputs at the base points of the `N` sample sets. When
+        given, the output variance is recomputed from each bootstrap
+        resample, so its sampling variability enters the interval.
 
     Returns
     ---------
@@ -157,7 +163,10 @@ def compute_radial_si_confidence(
 
     # (num_resamples, N, num_vars) -> (num_resamples, num_vars)
     jansen = np.sum(si[idx] ** 2, axis=1) / (2.0 * N)
-    resampled = jansen / np.var(Y_base[idx], axis=1)[:, None]
+    if Y_base is None:
+        resampled = jansen / base_variance
+    else:
+        resampled = jansen / np.var(Y_base[idx], axis=1)[:, None]
     return norm.ppf(0.5 + conf_level / 2.0) * resampled.std(ddof=1, axis=0)
 
 
