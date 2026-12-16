@@ -1,3 +1,4 @@
+import operator
 from typing import Optional, Union
 
 import numpy as np
@@ -45,8 +46,6 @@ def sample(problem, N, seed: Optional[Union[int, np.random.Generator, None]] = N
     """
     rng = handle_seed(seed)
 
-    num_samples = N
-
     groups = problem.get("groups")
     if groups:
         num_groups = len(set(groups))
@@ -54,27 +53,14 @@ def sample(problem, N, seed: Optional[Union[int, np.random.Generator, None]] = N
     else:
         num_groups = problem["num_vars"]
 
-    result = np.empty([num_samples, problem["num_vars"]])
-    temp = np.empty([num_samples])
-    d = 1.0 / num_samples
-
-    temp = np.array(
-        [
-            rng.uniform(low=sample * d, high=(sample + 1) * d, size=num_groups)
-            for sample in range(num_samples)
-        ]
-    )
+    num_samples = operator.index(N)
+    edges = np.arange(num_samples + 1) * (1.0 / num_samples)
+    temp = rng.uniform(edges[:-1, None], edges[1:, None], size=(N, num_groups))
 
     for group in range(num_groups):
         rng.shuffle(temp[:, group])
 
-        for sample in range(num_samples):
-            if groups:
-                grouped_variables = np.where(G[:, group] == 1)
-                result[sample, grouped_variables[0]] = temp[sample, group]
-            else:
-                result[sample, group] = temp[sample, group]
-
+    result = temp[:, G.argmax(axis=1)].copy() if groups else temp
     result = scale_samples(result, problem)
 
     return result
