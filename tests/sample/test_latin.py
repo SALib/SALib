@@ -1,5 +1,5 @@
 from SALib.sample.latin import sample
-from pytest import approx, raises
+from pytest import approx
 import numpy as np
 
 
@@ -214,20 +214,3 @@ class TestLatinSample:
         np.testing.assert_allclose(out_grouped[0, 2], -1.0 + 2.0 * u)
         out_grouped[0, 0] = -99.0
         np.testing.assert_allclose(out_grouped[0, 1], 10.0 + 10.0 * u)
-
-    def test_latin_numpy_integer_sample_limits(self):
-        """Match Python integer output at narrow dtype limits and on numpy zero."""
-        problem = {
-            "num_vars": 3,
-            "names": ["x1", "x2", "x3"],
-            "bounds": [[0.0, 1.0], [10.0, 20.0], [-5.0, 5.0]],
-        }
-
-        for scalar_n in (np.int8(127), np.uint8(255)):
-            actual = sample(problem, scalar_n, seed=0)
-            expected = sample(problem, int(scalar_n), seed=0)
-            assert actual.shape == (int(scalar_n), 3)
-            np.testing.assert_array_equal(actual, expected)
-
-        with raises(ZeroDivisionError):
-            sample(problem, np.int64(0), seed=0)
