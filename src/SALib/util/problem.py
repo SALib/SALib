@@ -375,9 +375,19 @@ class ProblemSpec(dict):
             for i, out in enumerate(self["outputs"]):
                 self._analysis[out] = func(self, Y=self._results[:, i])
         else:
-            self._analysis = func(self, Y=self._results)
+            self._analysis = func(self, Y=self._single_output())
 
         return self
+
+    def _single_output(self):
+        """Results for a single output, as the 1D array analysis methods expect.
+
+        A model may return its only output as a column of shape (N, 1).
+        """
+        if self._results.ndim == 2:
+            return self._results.squeeze(axis=1)
+
+        return self._results
 
     def _check_not_single(self):
         if self["num_vars"] == 1 or (self["groups"] and len(set(self["groups"])) == 1):
@@ -441,7 +451,7 @@ class ProblemSpec(dict):
                 f" for 1 output."
             )
 
-            res = func(self, Y=self._results)
+            res = func(self, Y=self._single_output())
         else:
             max_procs = cpu_count()
             if nprocs is None:
