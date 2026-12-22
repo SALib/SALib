@@ -51,6 +51,58 @@ def test_sample_size_first_order():
     assert_equal(param_values.shape, [N * (D + 2), D])
 
 
+def test_sample_layout_second_order():
+    N = 4
+    D = 3
+    problem = {
+        "num_vars": D,
+        "names": [f"x{i}" for i in range(D)],
+        "bounds": [[0.0, 1.0]] * D,
+    }
+    X = sobol_sample(problem, N, calc_second_order=True, scramble=False)
+    base = sobol_sequence.sample(N, 2 * D)
+    A = base[:, :D]
+    B = base[:, D:]
+    rows = X.reshape(N, 2 * D + 2, D)
+
+    assert_equal(rows[:, 0, :], A)
+    assert_equal(rows[:, -1, :], B)
+    for k in range(D):
+        expected_ab = A.copy()
+        expected_ab[:, k] = B[:, k]
+        expected_ba = B.copy()
+        expected_ba[:, k] = A[:, k]
+        assert_equal(rows[:, 1 + k, :], expected_ab)
+        assert_equal(rows[:, 1 + D + k, :], expected_ba)
+
+
+def test_sample_layout_grouped_first_order():
+    N = 4
+    D = 3
+    problem = {
+        "num_vars": D,
+        "names": [f"x{i}" for i in range(D)],
+        "bounds": [[0.0, 1.0]] * D,
+        "groups": ["A", "B", "A"],
+    }
+    X = sobol_sample(problem, N, calc_second_order=False, scramble=False)
+    base = sobol_sequence.sample(N, 2 * D)
+    A = base[:, :D]
+    B = base[:, D:]
+    rows = X.reshape(N, 4, D)
+
+    assert_equal(rows[:, 0, :], A)
+    assert_equal(rows[:, -1, :], B)
+
+    expected_ab = A.copy()
+    expected_ab[:, [0, 2]] = B[:, [0, 2]]
+    assert_equal(rows[:, 1, :], expected_ab)
+
+    expected_ab = A.copy()
+    expected_ab[:, 1] = B[:, 1]
+    assert_equal(rows[:, 2, :], expected_ab)
+
+
 def test_incorrect_sample_size():
     problem, param_values = setup_samples()
     Y = Ishigami.evaluate(param_values)
