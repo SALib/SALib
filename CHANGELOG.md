@@ -28,6 +28,8 @@ https://keepachangelog.com/en/1.0.0/
 
 ### Fixed
 
+- Enhanced HDMR: `max_order=3` with `extended_base=False` no longer raises a
+  `TypeError` in the third-order backfitting step.
 - Radial elementary effects: perturbation points that coincide with the
   baseline in the perturbed coordinate (as radial Sobol' samples contain) no
   longer count as zero effects. Their undefined effects are excluded from
