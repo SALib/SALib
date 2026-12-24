@@ -7,6 +7,11 @@ https://keepachangelog.com/en/1.0.0/
 
 ### Added
 
+- PAWN analysis can now report bootstrap confidence intervals for all of its
+  statistics (`median_conf`, `mean_conf`, etc.) through the new
+  `num_resamples` and `conf_level` arguments, and `-r/--resamples` on the
+  command line. They are not computed by default, so existing results are
+  unchanged (issues #596, #651).
 - Shapley analysis now supports groups: when a `groups` entry is defined,
   group effects are reported as the sum of the members' effects (computed by
   summing the per-trajectory contributions, so confidence intervals account
