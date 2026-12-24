@@ -10,6 +10,7 @@ from SALib.util import (
     extract_group_names,
     compute_groups_matrix,
     _group_metric,
+    _nonuniform_unscale_samples,
 )
 
 
@@ -64,6 +65,9 @@ def analyze(
     the value will increase, i.e. the importance of this parameter would be
     inflated.
 
+    Inputs with a non-uniform distribution (``problem["dists"]``) are therefore
+    mapped to the unit interval with the CDF of their distribution.
+
     References
     ----------
     1. A. Puy, P.T. Roy and A. Saltelli. 2023. Discrepancy measures for
@@ -98,8 +102,12 @@ def analyze(
     var_names, n_groups = extract_group_names(problem)
     Y = Y.reshape(-1, 1)
 
-    bounds = np.asarray(problem["bounds"]).T
-    X = qmc.scale(sample=X, l_bounds=bounds[0], u_bounds=bounds[1], reverse=True)
+    dists = problem.get("dists")
+    if dists:
+        X = _nonuniform_unscale_samples(X, problem["bounds"], dists)
+    else:
+        bounds = np.asarray(problem["bounds"]).T
+        X = qmc.scale(sample=X, l_bounds=bounds[0], u_bounds=bounds[1], reverse=True)
 
     Y = qmc.scale(sample=Y, l_bounds=np.min(Y), u_bounds=np.max(Y), reverse=True)
 
