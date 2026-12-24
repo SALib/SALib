@@ -28,6 +28,10 @@ https://keepachangelog.com/en/1.0.0/
 
 ### Fixed
 
+- Discrepancy analysis supports `problem["dists"]`. It previously read the
+  distribution parameters in `bounds` as a lower and upper bound, which raised
+  an error for most distributions and inflated the index of `logunif` inputs
+  (#753).
 - Radial elementary effects: perturbation points that coincide with the
   baseline in the perturbed coordinate (as radial Sobol' samples contain) no
   longer count as zero effects. Their undefined effects are excluded from
