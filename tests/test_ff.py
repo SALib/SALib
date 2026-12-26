@@ -117,6 +117,53 @@ def test_ff_sample_scaled():
     assert_equal(actual, expected)
 
 
+def test_ff_sample_dists_with_dummy_variables():
+    """Dummy variables are uniform, so `dists` still matches the padded problem."""
+    dists = ["logunif", "triang", "unif"]
+    problem = {
+        "bounds": [[1.0, 10.0], [2.0, 6.0, 0.5], [0.0, 2.5]],
+        "num_vars": 3,
+        "names": ["x1", "x2", "x3"],
+        "dists": dists,
+    }
+    actual = sample(problem)
+    expected = np.array(
+        [
+            [10, 6, 2.5, 1],
+            [10, 2, 2.5, 0],
+            [10, 6, 0, 0],
+            [10, 2, 0, 1],
+            [1, 2, 0, 0],
+            [1, 6, 0, 1],
+            [1, 2, 2.5, 1],
+            [1, 6, 2.5, 0],
+        ],
+        dtype=float,
+    )
+    assert_allclose(actual, expected)
+    assert problem["dists"] == ["logunif", "triang", "unif", "unif"]
+    assert dists == ["logunif", "triang", "unif"]
+
+    # Sampling again does not add more dummy variables
+    assert_allclose(sample(problem), expected)
+
+    Si = analyze(problem, actual, actual[:, 0])
+    assert Si["names"] == ["x1", "x2", "x3", "dummy_0"]
+
+
+@pytest.mark.parametrize("num_vars", [3, 4])
+def test_ff_sample_rejects_unbounded_dists(num_vars):
+    """The design uses the endpoints, which are infinite for a normal input."""
+    problem = {
+        "bounds": [[0.0, 1.0]] * num_vars,
+        "num_vars": num_vars,
+        "names": [f"x{i + 1}" for i in range(num_vars)],
+        "dists": ["unif", "norm"] + ["unif"] * (num_vars - 2),
+    }
+    with pytest.raises(ValueError, match=r"affected: x2 \(norm\)"):
+        sample(problem)
+
+
 def test_ff_analyze_warns_on_groups():
     problem = {
         "bounds": [[0.0, 2.5], [0.0, 1.0], [0.0, 1.0], [0.0, 1.0]],
