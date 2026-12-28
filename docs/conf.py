@@ -162,7 +162,9 @@ html_theme_options = {
     "navbar_end": ["theme-switcher", "version-switcher", "navbar-icon-links"],
     "switcher": {
         "json_url": "https://salib.readthedocs.io/en/latest/_static/version_switcher.json",  # noqa
-        "version_match": version,
+        "version_match": {"latest": "dev", "stable": "stable"}.get(
+            os.environ.get("READTHEDOCS_VERSION"), version
+        ),
     },
 }
 
