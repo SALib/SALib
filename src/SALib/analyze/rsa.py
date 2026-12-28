@@ -65,9 +65,6 @@ def analyze(
     This analysis will produce NaNs, indicating areas of factor space that did not have
     any samples, or for which the outputs were constant.
 
-    Analysis results are normalized against the maximum value such that 1.0 indicates
-    the greatest sensitivity.
-
     Parameters
     ----------
     problem : dict
