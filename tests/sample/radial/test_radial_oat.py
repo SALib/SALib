@@ -27,6 +27,16 @@ def test_mc_oat_sample():
     ), "Number of parameter sets should equal `N*(p+1)`"
 
 
+def test_mc_oat_dists():
+    """Samples follow `dists`, with `bounds` holding the mean and the sd"""
+    problem = {"num_vars": 1, "names": ["x"], "bounds": [[10, 2]], "dists": ["norm"]}
+
+    r_X = rmc_sample(problem, 2000, seed=1)
+
+    assert abs(r_X.mean() - 10) < 0.2
+    assert abs(r_X.std() - 2) < 0.2
+
+
 def test_sobol_oat():
     """Radial OAT with a sample size of 1 should be equivalent to OAT"""
     num_sample_sets = 1

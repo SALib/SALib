@@ -32,6 +32,9 @@ https://keepachangelog.com/en/1.0.0/
   baseline in the perturbed coordinate (as radial Sobol' samples contain) no
   longer count as zero effects. Their undefined effects are excluded from
   `mu`, `mu_star`, `sigma` and the `mu_star_conf` bootstrap.
+- Radial Monte Carlo sampling (`radial_mc`) follows `problem["dists"]`, as the
+  other samplers do. Uniform bounds with a lower value that is not below the
+  upper value now raise a `ValueError` (#741).
 - Method CLIs: PAWN and RSA use their analysis defaults when optional arguments
   are omitted, and radial elementary effects reads the resample option (#712).
 - Delta analysis: the bias reduction for `delta_raw` now lowers the estimate as

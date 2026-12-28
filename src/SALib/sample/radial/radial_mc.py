@@ -1,5 +1,5 @@
 import numpy as np
-from SALib.util import read_param_file
+from SALib.util import read_param_file, scale_samples
 from typing import Dict, Optional
 
 from .. import common_args
@@ -9,7 +9,10 @@ __all__ = ["sample"]
 
 
 def sample(problem: Dict, N: int, seed: Optional[int] = None):
-    """Generates `N` monte carlo samples for a Radial OAT approach using a uniform distribution.
+    """Generates `N` monte carlo samples for a Radial OAT approach.
+
+    The samples follow the distributions in `problem["dists"]`, and are uniform
+    over `bounds` if `dists` is not given.
 
     Notes
     -----
@@ -78,14 +81,10 @@ def sample(problem: Dict, N: int, seed: Optional[int] = None):
         np.random.seed(seed)
 
     num_vars = problem["num_vars"]
-    bounds = problem["bounds"]
 
     # Generate the 'nominal' parameter positions
     # Total number of parameter sets = N*(p+1)
-    min_bnds = [lb[0] for lb in bounds]
-    max_bnds = [lb[1] for lb in bounds]
-
-    baselines = np.random.uniform(min_bnds, max_bnds, size=(N * 2, num_vars))
+    baselines = scale_samples(np.random.uniform(size=(N * 2, num_vars)), problem)
 
     perturb = baselines[N:]
     baseline = baselines[:N]
