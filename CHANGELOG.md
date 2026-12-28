@@ -34,6 +34,11 @@ https://keepachangelog.com/en/1.0.0/
   `mu`, `mu_star`, `sigma` and the `mu_star_conf` bootstrap.
 - Method CLIs: PAWN and RSA use their analysis defaults when optional arguments
   are omitted, and radial elementary effects reads the resample option (#712).
+- PAWN and RSA analysis: the quantile levels and bins are built with
+  `np.linspace`. PAWN slice counts such as `S=6`, `9` or `21` no longer raise a
+  `ValueError`, and the last PAWN interval and the last RSA bin always include
+  the maximum input. RSA with `bins` such as `49` or `98` returns `bins` values
+  (#740).
 - Delta analysis: the bias reduction for `delta_raw` now lowers the estimate as
   intended (#711). Exact delta results for a fixed seed change.
 - Triangular distribution: bounds with a negative upper value and a peak of
