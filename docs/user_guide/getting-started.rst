@@ -25,6 +25,24 @@ We encourage users use the latest stable version.
     pip install .
 
 
+Offline installation
+~~~~~~~~~~~~~~~~~~~~
+
+Use a connected computer with the same operating system, CPU architecture, and Python major and minor version as the offline computer. Download the SALib wheel and its dependency wheels into a directory.
+
+.. code-block:: console
+
+    python -m pip download --only-binary=:all: --dest wheelhouse SALib
+
+Copy the ``wheelhouse`` directory to the offline computer. Run this command from the directory that contains it.
+
+.. code-block:: console
+
+    python -m pip install --no-index --find-links=wheelhouse SALib
+
+For a Python 3.7 target, use ``SALib==1.4.5`` in place of ``SALib`` in both commands. See the release files for `SALib 1.4.5 <https://pypi.org/project/SALib/1.4.5/#files>`__.
+
+
 Installing Prerequisite Software
 --------------------------------
 
