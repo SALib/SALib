@@ -97,6 +97,7 @@ def analyze(
     S["names"] = group_names
 
     bounds = problem["bounds"]
+    dists = problem.get("dists") or ["unif"] * num_vars
     for j in range(num_vars):
         perturbed[:, j] = Y[(j + 1) : Y_size : step]
         X_perturbed[:, j] = X[(j + 1) : Y_size : step, j]
@@ -105,7 +106,7 @@ def analyze(
         perturbed_j = perturbed[:, j]
         S["vi"][j], S["vi_std"][j] = calc_vi_stats(base, perturbed_j, diff)
         S["dgsm"][j], S["dgsm_conf"][j] = calc_dgsm(
-            base, perturbed_j, diff, bounds[j], num_resamples, conf_level
+            base, perturbed_j, diff, bounds[j], num_resamples, conf_level, dists[j]
         )
 
     if len(group_names) < num_vars:
@@ -140,13 +141,21 @@ def calc_vi_mean(base, perturbed, x_delta):
     return dfdx.mean()
 
 
-def calc_dgsm(base, perturbed, x_delta, bounds, num_resamples, conf_level):
+def calc_dgsm(base, perturbed, x_delta, bounds, num_resamples, conf_level, dist="unif"):
     """v_i sensitivity measure following Sobol and Kucherenko (2009).
     For comparison, total order S_tot <= dgsm
+
+    For a normal input the bounds are (mean, stdev) and the Poincare constant
+    is stdev**2. Otherwise the constant for a uniform input is used.
     """
+    if dist == "norm":
+        poincare = bounds[1] ** 2
+    else:
+        poincare = (bounds[1] - bounds[0]) ** 2 / np.pi**2
+
     D = np.var(base)
     vi = calc_vi_mean(base, perturbed, x_delta)
-    dgsm = vi * (bounds[1] - bounds[0]) ** 2 / (D * np.pi**2)
+    dgsm = vi * poincare / D
 
     len_base = len(base)
     s = np.empty(num_resamples)
@@ -154,7 +163,7 @@ def calc_dgsm(base, perturbed, x_delta, bounds, num_resamples, conf_level):
     for i in range(num_resamples):
         r_i = r[i]
         vi_r = calc_vi_mean(base[r_i], perturbed[r_i], x_delta[r_i])
-        s[i] = vi_r * (bounds[1] - bounds[0]) ** 2 / (np.var(base[r_i]) * np.pi**2)
+        s[i] = vi_r * poincare / np.var(base[r_i])
 
     return dgsm, norm.ppf(0.5 + conf_level / 2.0) * s.std(ddof=1)
 

@@ -28,6 +28,9 @@ https://keepachangelog.com/en/1.0.0/
 
 ### Fixed
 
+- `dgsm.analyze` uses the variance of a normally distributed input in the DGSM
+  bound. It previously treated the `norm` mean and standard deviation as the
+  lower and upper bounds of a uniform input.
 - Radial elementary effects: perturbation points that coincide with the
   baseline in the perturbed coordinate (as radial Sobol' samples contain) no
   longer count as zero effects. Their undefined effects are excluded from
