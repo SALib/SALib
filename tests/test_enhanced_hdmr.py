@@ -7,6 +7,8 @@ bug which read ``hdmr.nc3`` (an integer count) instead of ``hdmr.gamma``
 (the array of three-factor combinations).
 """
 
+from itertools import product
+
 import numpy as np
 from numpy.testing import assert_allclose, assert_array_less
 
@@ -180,3 +182,29 @@ def test_analyze_does_not_mutate_problem():
     # ... while the returned terms still include the interaction terms.
     assert len(Si["Term"]) > len(original_names)
     assert "x_1/x_2" in Si["Term"]
+
+
+def test_enhanced_hdmr_max_order_three_without_extended_base():
+    """The third-order backfitting path (extended_base=False) must run.
+
+    On a full 7**3 factorial of integers -3..3, y = x1 + x1*x2*x3 has
+    Var(x1) = 4 and Var(x1*x2*x3) = 4**3, so S1 = 4/68 and S123 = 64/68.
+    """
+    X = np.array(list(product(np.arange(-3.0, 4.0), repeat=3)))
+    y = X[:, 0] + X.prod(axis=1)
+
+    Si = enhanced_hdmr.analyze(
+        {},
+        X,
+        y,
+        max_order=3,
+        poly_order=1,
+        bootstrap=2,
+        subset=len(X),
+        extended_base=False,
+        print_to_console=False,
+        seed=101,
+    )
+
+    assert Si["Term"][-1] == "x_0/x_1/x_2"
+    assert_allclose(Si["S"][[0, -1]], [4 / 68, 64 / 68], atol=0.01)
