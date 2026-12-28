@@ -49,3 +49,20 @@ jobs:
           python -m pip install coveralls
           pytest --cov SALib --cov-report html --verbose
           coveralls
+
+  pytest-windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+
+      - name: Install package
+        run: python -m pip install ".[test]"
+
+      - name: Check installed dependencies
+        run: python -m pip check
+
+      - name: Test
+        run: python -m pytest
