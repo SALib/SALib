@@ -122,8 +122,11 @@ specifying a :code:`dists` entry in the :code:`problem` specification.
 
 As implied in the basic example, a uniform distribution is the default.
 
-When an entry for :code:`dists` is not 'unif', the :code:`bounds` entry does not indicate
-parameter bounds but sample-specific metadata.
+Each :code:`bounds` row supplies the parameters for its corresponding
+:code:`dists` entry. Uniform and log-uniform rows contain lower and upper
+bounds. Triangular and truncated normal rows also contain bounds, followed
+by additional distribution parameters. A normal row contains a mean and
+standard deviation.
 
 :code:`bounds` definitions for available distributions:
 
@@ -132,7 +135,7 @@ parameter bounds but sample-specific metadata.
 * logunif: logarithmic uniform with lower and upper bounds
 * triang: triangular with lower and upper bounds, as well as
      location of peak
-     The location of peak is in percentage of width
+     The peak location is a fraction from 0 to 1 of the interval width.
      e.g. :code:`[1.0, 3.0, 0.5]` indicates 1.0 to 3.0 with a peak at 2.0
 * norm: normal distribution with mean and standard deviation
 * truncnorm: truncated normal distribution with lower and upper bounds, mean and standard deviation
@@ -145,7 +148,22 @@ parameter bounds but sample-specific metadata.
     e.g. :code:`[1.5, 1.0]` assumes a location of 0.
 
 
-An example specification is shown below:
+For three independent standard normal inputs, set each mean to 0 and each
+standard deviation to 1.
+
+.. code:: python
+
+    from SALib.sample import sobol
+
+    problem = {
+        'num_vars': 3,
+        'names': ['x1', 'x2', 'x3'],
+        'bounds': [[0, 1], [0, 1], [0, 1]],
+        'dists': ['norm', 'norm', 'norm'],
+    }
+    param_values = sobol.sample(problem, 1024, seed=42)
+
+A problem can also mix distributions.
 
 .. code:: python
 
