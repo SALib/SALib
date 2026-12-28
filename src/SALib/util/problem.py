@@ -82,8 +82,9 @@ class ProblemSpec(dict):
 
         self._samples = vals
 
-        # Clear results to avoid confusion
+        # Clear results and analysis to avoid confusion
         self._results = None
+        self._analysis = None
 
     @property
     def results(self):
@@ -111,6 +112,9 @@ class ProblemSpec(dict):
                 raise ValueError(msg)
 
         self._results = vals
+
+        # Any existing analysis belongs to the previous results
+        self._analysis = None
 
     @property
     def analysis(self):

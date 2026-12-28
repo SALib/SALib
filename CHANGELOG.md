@@ -47,6 +47,8 @@ https://keepachangelog.com/en/1.0.0/
   for distributions whose `bounds` are parameters (`norm`, `lognorm`,
   `weibull`) rather than a value range (#731). Exact samples for these
   distributions change.
+- ProblemSpec: setting new samples or results now clears the previous analysis
+  instead of keeping it next to data it does not belong to (#755).
 
 ## [1.4.5]
 

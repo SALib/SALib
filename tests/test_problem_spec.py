@@ -96,6 +96,28 @@ def test_sp_setters():
     )
 
 
+def test_sp_setters_clear_analysis():
+    """New samples or results should drop the analysis of the previous ones."""
+    sp = ProblemSpec({"names": ["a", "b"], "bounds": [[0, 1], [0, 1]]})
+
+    def analyze():
+        sp.sample_sobol(64, calc_second_order=False)
+        sp.evaluate(lambda X: X[:, 0]).analyze_sobol(calc_second_order=False)
+        assert sp.analysis is not None
+
+    analyze()
+    sp.set_results(sp.samples[:, 1])
+    assert sp.analysis is None
+
+    analyze()
+    sp.evaluate(lambda X: X[:, 1])
+    assert sp.analysis is None
+
+    analyze()
+    sp.set_samples(sp.samples)
+    assert sp.analysis is None
+
+
 @pytest.mark.filterwarnings("ignore::UserWarning")
 @pytest.mark.filterwarnings("ignore::DeprecationWarning")
 def test_parallel_single_output():
