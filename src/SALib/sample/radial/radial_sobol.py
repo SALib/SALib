@@ -89,13 +89,12 @@ def sample(problem: Dict, N: int, R=4, skip_num: int = 0, seed: Optional[int] = 
 
     # Use first N rows and `num_vars` cols as baseline points
     # and next `num_vars` cols and N rows as perturbation points
-    baseline = sequence[:N, :num_vars]
-    scale_samples(baseline, problem)
+    # scale_samples returns a new array when `dists` is given.
+    baseline = scale_samples(sequence[:N, :num_vars], problem)
 
     # Use right-most columns for perturbation points,
     # starting from row `R`.
-    perturb = sequence[R:, num_vars:]
-    scale_samples(perturb, problem)
+    perturb = scale_samples(sequence[R:, num_vars:], problem)
 
     # Total number of parameter sets = `N*(num_vars+1)`
     sample_set = combine_samples(baseline, perturb)
