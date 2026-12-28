@@ -4,7 +4,7 @@ import warnings
 
 import numpy as np
 import pandas as pd
-from scipy.stats import cramervonmises_2samp
+from scipy.stats import cramervonmises_2samp, rankdata
 
 from . import common_args
 from ..util import read_param_file, ResultDict, extract_group_names
@@ -163,18 +163,75 @@ def rsa(X: np.ndarray, y: np.ndarray, bins: int = 10, target="X") -> np.ndarray:
             # Assess first bin separately, making sure that the
             # bin edges are inclusive of the lower bound
             quants = np.quantile(t_arr, seq)
+
+            # `m_arr` only changes between factors when it holds factor values
+            if target == "Y" or d_i == 0:
+                ranked = _rank_sorted(m_arr)
+
             b = (quants[0] <= t_arr) & (t_arr <= quants[1])
             if _has_samples(y, b):
-                r_s[0, d_i] = cramervonmises_2samp(m_arr[b], m_arr[~b]).statistic
+                r_s[0, d_i] = _cvm_statistic(m_arr, b, ranked)
 
             # Then assess the other bins
             for s in range(1, bins):
                 b = (quants[s] < t_arr) & (t_arr <= quants[s + 1])
 
                 if _has_samples(y, b):
-                    r_s[s, d_i] = cramervonmises_2samp(m_arr[b], m_arr[~b]).statistic
+                    r_s[s, d_i] = _cvm_statistic(m_arr, b, ranked)
 
     return r_s
+
+
+def _rank_sorted(values):
+    """Sort order of `values`, and their midranks in that order.
+
+    Returns
+    -------
+    tuple of arrays, or None if `values` should be left to SciPy. SciPy works in the
+    precision of its inputs and has its own handling of non-finite values.
+    """
+    if (
+        type(values) is not np.ndarray
+        or values.ndim != 1
+        or values.dtype != np.float64
+        or not np.isfinite(values).all()
+    ):
+        return None
+
+    order = np.argsort(values)
+    return order, rankdata(values)[order]
+
+
+def _cvm_statistic(values, sel, ranked):
+    """Two-sample Cramér-von Mises statistic for `values[sel]` and `values[~sel]`.
+
+    Equal to `cramervonmises_2samp(values[sel], values[~sel]).statistic`, without
+    ranking the pooled sample for each selection or computing the unused p-value.
+
+    `ranked` is the result of `_rank_sorted(values)`.
+    """
+    nx = np.count_nonzero(sel)
+    ny = sel.size - nx
+
+    # Leave unusual input to SciPy. Its treatment of samples with a single
+    # observation depends on the version.
+    if (
+        ranked is None
+        or type(sel) is not np.ndarray
+        or sel.shape != values.shape
+        or min(nx, ny) < 2
+    ):
+        return cramervonmises_2samp(values[sel], values[~sel]).statistic
+
+    order, ranks = ranked
+    sel = sel[order]
+
+    # Same expressions, in the same order, as `cramervonmises_2samp`
+    u = nx * np.sum((ranks[sel] - np.arange(1, nx + 1)) ** 2)
+    u += ny * np.sum((ranks[~sel] - np.arange(1, ny + 1)) ** 2)
+    k, N = nx * ny, nx + ny
+
+    return u / (k * N) - (4 * k - 1) / (6 * N)
 
 
 def _has_samples(y, sel):
