@@ -53,6 +53,10 @@ def extend_bounds(problem):
         problem["names"] = names
         problem["num_vars"] = num_ff_vars
 
+        # Dummy variables are sampled uniformly within [0, 1]
+        if problem.get("dists"):
+            problem["dists"] = list(problem["dists"]) + ["unif"] * num_dummy_variables
+
     return problem
 
 
@@ -123,6 +127,18 @@ def sample(problem, seed: Optional[Union[int, np.random.Generator, None]] = None
     problem = extend_bounds(problem)
 
     sample = scale_samples(sample, problem)
+
+    unbounded = np.flatnonzero(~np.isfinite(sample).all(axis=0))
+    if unbounded.size:
+        affected = ", ".join(
+            f"{problem['names'][i]} ({problem['dists'][i]})" for i in unbounded
+        )
+        raise ValueError(
+            "Distributions with unbounded endpoints cannot be used with fractional "
+            f"factorial sampling. The following factors are affected: {affected}. "
+            "The design samples each factor at its lowest and highest value, so use "
+            "a bounded distribution such as `truncnorm` instead."
+        )
     return sample
 
 

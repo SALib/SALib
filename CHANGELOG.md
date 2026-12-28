@@ -47,6 +47,10 @@ https://keepachangelog.com/en/1.0.0/
   for distributions whose `bounds` are parameters (`norm`, `lognorm`,
   `weibull`) rather than a value range (#731). Exact samples for these
   distributions change.
+- Fractional factorial sampling now supports `dists` when dummy variables are
+  added (number of parameters not a power of two). Distributions with unbounded
+  endpoints, such as `norm`, now raise an error instead of returning infinite
+  samples.
 
 ## [1.4.5]
 
