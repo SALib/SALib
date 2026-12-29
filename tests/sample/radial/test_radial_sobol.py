@@ -82,6 +82,23 @@ def test_radial_jansen_G10():
     ), "Mismatch in identified vs expected sensitive parameters."
 
 
+def test_radial_sobol_keeps_zero_valued_perturbations():
+    """A perturbation value of exactly 0.0 must still replace the baseline.
+
+    With bounds of [-1, 7] the Sobol' point 0.125 is scaled to 0.0. Shifting
+    the bounds by a constant must shift every sample by that constant.
+    """
+    problem = {"num_vars": 2, "names": ["a", "b"], "bounds": [[-1, 7], [-1, 7]]}
+    shifted = {"num_vars": 2, "names": ["a", "b"], "bounds": [[9, 17], [9, 17]]}
+
+    X = r_sample(problem, 16)
+    X_shifted = r_sample(shifted, 16)
+
+    # The sample contains perturbed coordinates that are exactly zero.
+    assert np.any(X_shifted[1::3, 0] == 10.0)
+    assert_allclose(X, X_shifted - 10.0)
+
+
 if __name__ == "__main__":
     test_radial_jansen_G4()
     test_radial_jansen_G10()

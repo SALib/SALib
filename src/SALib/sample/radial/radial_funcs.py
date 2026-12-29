@@ -47,13 +47,17 @@ def combine_samples(baseline, perturb):
     group = num_vars + 1
     sample_set = np.repeat(baseline, repeats=group, axis=0)
 
+    # Replace the j-th parameter in the j-th perturbed row of each group.
+    # Select by position, as a perturbation value may itself be 0.0.
+    on_diagonal = np.eye(num_vars, dtype=bool)
+
     grp_start = 0
     for i in range(nrows):
         mod = np.diag(perturb[i])
 
         first_ = grp_start + 1
 
-        np.copyto(sample_set[first_ : first_ + num_vars], mod, where=mod != 0.0)
+        np.copyto(sample_set[first_ : first_ + num_vars], mod, where=on_diagonal)
         grp_start += group
     # End for
 
