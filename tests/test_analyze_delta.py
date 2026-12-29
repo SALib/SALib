@@ -357,3 +357,26 @@ def test_raw_bias_reduction_lowers_estimate():
             delta.calc_delta(Y, np.linspace(Y.min(), Y.max(), 100), X[:, 0], m)
         )
     assert np.mean(raw) < np.mean(plain)
+
+
+@pytest.mark.parametrize("threshold", [0.5, 0.9])
+def test_output_constant_within_classes(threshold):
+    """A step output is constant in all classes of x but one, which separates
+    them from the overall output. The exact delta is 2 * p * (1 - p), where p
+    is the share of x below the threshold."""
+    problem, X, _ = _independent_xy(0)
+    Y = (X[:, 0] > threshold).astype(float)
+    S = delta.analyze(problem, X, Y, num_resamples=20, seed=0, method="delta")
+    expected = 2 * threshold * (1 - threshold)
+    np.testing.assert_allclose(S["delta_raw"], expected, atol=0.05)
+    np.testing.assert_allclose(S["delta_balanced"], expected, atol=0.05)
+
+
+def test_calc_delta_constant_classes():
+    """With one output value per class and four equal classes, each class differs
+    from three quarters of the outputs."""
+    X = np.arange(400.0)
+    Y = X // 100
+    m = np.linspace(0, Y.size, 5)
+    d_hat = delta.calc_delta(Y, np.linspace(Y.min(), Y.max(), 100), X, m)
+    np.testing.assert_allclose(d_hat, 0.75)

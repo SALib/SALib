@@ -391,9 +391,7 @@ def calc_delta(Y, Ygrid, X, m):
     xr = rankdata(X, method="ordinal")
 
     d_hat = 0.0
-    total_bins = len(m) - 1
-    num_skipped = 0
-    for j in range(total_bins):
+    for j in range(len(m) - 1):
         ix = np.where((xr > m[j]) & (xr <= m[j + 1]))[0]
         nm = len(ix)
         if nm == 0:
@@ -404,18 +402,12 @@ def calc_delta(Y, Ygrid, X, m):
         Y_ix = Y[ix]
         if np.ptp(Y_ix) != 0.0:
             fyc = gaussian_kde(Y_ix, bw_method="silverman")(Ygrid)
-            fy_ = np.abs(fy - fyc)
+            d_hat += (nm / (2 * N)) * np.trapezoid(np.abs(fy - fyc), Ygrid)
         else:
-            num_skipped += 1
-            continue
+            # gaussian_kde needs varying data. The distance between a single
+            # value and the distribution of Y is the share of Y that differs from it.
+            d_hat += (nm / N) * np.mean(Y != Y_ix[0])
 
-        d_hat += (nm / (2 * N)) * np.trapezoid(fy_, Ygrid)
-    if num_skipped / total_bins > 0.35:
-        warnings.warn(
-            f"{num_skipped}/{total_bins} bins skipped (>35%)"
-            "This may indicate under-sampling or poor binning."
-            "Try increasing sample size (y_resamples) or decreasing the number of bins (M)."
-        )
     return d_hat
 
 
