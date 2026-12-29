@@ -36,6 +36,10 @@ https://keepachangelog.com/en/1.0.0/
   are omitted, and radial elementary effects reads the resample option (#712).
 - Delta analysis: the bias reduction for `delta_raw` now lowers the estimate as
   intended (#711). Exact delta results for a fixed seed change.
+- Delta analysis: classes of an input in which the output is constant (steps,
+  thresholds, clipped outputs) count towards delta again. Since 1.6.0 they were
+  skipped, which could put the index of an influential input near 0. The "bins
+  skipped" warning is removed.
 - Triangular distribution: bounds with a negative upper value and a peak of
   exactly 1 are now accepted, and a zero-width range is rejected (#720).
 - Triangular distribution: the deprecated two-value bounds format
