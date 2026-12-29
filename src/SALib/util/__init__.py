@@ -276,6 +276,53 @@ def _nonuniform_scale_samples(params, bounds, dists):
     return conv_params
 
 
+def _nonuniform_unscale_samples(params, bounds, dists):
+    """Map samples back to the 0-to-1 range with the CDF of their distribution
+
+    The inverse of :func:`_nonuniform_scale_samples`, which documents the
+    meaning of ``bounds`` for each distribution.
+
+    Parameters
+    ----------
+    params : numpy.ndarray
+        numpy array of dimensions N-by-num_params,
+        where N is the number of samples
+    bounds : list
+        list of distribution parameters, one entry for each parameter
+    dists : list
+        list of distributions, one for each parameter
+
+    Returns
+    -------
+    np.ndarray, samples in the 0-to-1 range
+    """
+    unscaled = np.empty(params.shape, dtype=float)
+    for i, (b, dist) in enumerate(zip(bounds, dists)):
+        x = params[:, i]
+        if dist == "unif":
+            unscaled[:, i] = (x - b[0]) / (b[1] - b[0])
+        elif dist == "logunif":
+            unscaled[:, i] = sp.stats.loguniform.cdf(x, a=b[0], b=b[1])
+        elif dist == "triang":
+            unscaled[:, i] = sp.stats.triang.cdf(x, c=b[2], loc=b[0], scale=b[1] - b[0])
+        elif dist == "norm":
+            unscaled[:, i] = sp.stats.norm.cdf(x, loc=b[0], scale=b[1])
+        elif dist == "truncnorm":
+            lower, upper, mean, stdev = b
+            unscaled[:, i] = sp.stats.truncnorm.cdf(
+                x, (lower - mean) / stdev, (upper - mean) / stdev, loc=mean, scale=stdev
+            )
+        elif dist == "lognorm":
+            unscaled[:, i] = sp.stats.lognorm.cdf(x, s=b[1], scale=np.exp(b[0]))
+        elif dist == "weibull":
+            loc = b[2] if len(b) == 3 else 0
+            unscaled[:, i] = sp.stats.weibull_min.cdf(x, c=b[0], scale=b[1], loc=loc)
+        else:
+            raise ValueError(f"Unknown distribution: {dist}")
+
+    return unscaled
+
+
 def extract_group_names(p: Dict) -> Tuple:
     """Get a unique set of the group names.
 
