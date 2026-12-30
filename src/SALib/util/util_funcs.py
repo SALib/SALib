@@ -66,7 +66,16 @@ def read_param_file(filename, delimiter=None):
     fieldnames = ["name", "lower_bound", "upper_bound", "group", "dist"]
 
     with open(filename, "r") as csvfile:
-        dialect = csv.Sniffer().sniff(csvfile.read(1024), delimiters=delimiter)
+        # Comments need not have the same delimiters as parameter records.
+        # Gather the sniffing sample from non-comment lines only.
+        sample = ""
+        for line in csvfile:
+            if line.lstrip().startswith("#"):
+                continue
+            sample += line[: 1024 - len(sample)]
+            if len(sample) == 1024:
+                break
+        dialect = csv.Sniffer().sniff(sample, delimiters=delimiter)
         csvfile.seek(0)
         reader = csv.DictReader(csvfile, fieldnames=fieldnames, dialect=dialect)
         for row in reader:
