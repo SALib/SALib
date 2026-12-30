@@ -119,6 +119,28 @@ def test_csv_readfile_comments(setup_csv_param_file_space_comments):
     assert_equal(pf["names"], ["Test 1", "Test 2"])
 
 
+@pytest.mark.parametrize("delimiter", [",", " ", "\t"])
+@pytest.mark.parametrize(
+    "comment",
+    ["# comment\n", "# " + "text " * 300 + "\n"],
+)
+def test_readfile_comments_do_not_affect_dialect(tmp_path, delimiter, comment):
+    """The parameter-file comments are ignored when detecting the delimiter."""
+    filename = tmp_path / "params.txt"
+    filename.write_text(
+        comment
+        + delimiter.join(["x1", "0", "1"])
+        + "\n# another comment\n"
+        + delimiter.join(["x2", "0", "2"])
+        + "\n"
+    )
+    pf = read_param_file(filename)
+
+    assert pf["names"] == ["x1", "x2"]
+    assert pf["bounds"] == [[0, 1], [0, 2]]
+    assert pf["num_vars"] == 2
+
+
 # Test scale samples
 def test_scale_samples():
     """
