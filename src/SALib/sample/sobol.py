@@ -154,50 +154,35 @@ def sample(
             stacklevel=2,
         )
 
+    rows_per_sample = 2 * Dg + 2 if calc_second_order else Dg + 2
+    saltelli_sequence = np.empty((N, rows_per_sample, D))
+
+    A = base_sequence[:, :D]
+    B = base_sequence[:, D:]
+
+    saltelli_sequence[:, 0, :] = A
+    saltelli_sequence[:, -1, :] = B
+
+    group_masks = (
+        [np.flatnonzero(G[:, k]) for k in range(Dg)]
+        if groups
+        else [np.array([k]) for k in range(D)]
+    )
+
+    # Cross-sample elements of "B" into "A" for each group.
+    for k, mask in enumerate(group_masks):
+        ab = saltelli_sequence[:, 1 + k, :]
+        ab[:] = A
+        ab[:, mask] = B[:, mask]
+
     if calc_second_order:
-        saltelli_sequence = np.zeros([(2 * Dg + 2) * N, D])
-    else:
-        saltelli_sequence = np.zeros([(Dg + 2) * N, D])
+        # Cross-sample elements of "A" into "B" for each group.
+        for k, mask in enumerate(group_masks):
+            ba = saltelli_sequence[:, 1 + Dg + k, :]
+            ba[:] = B
+            ba[:, mask] = A[:, mask]
 
-    index = 0
-
-    for i in range(N):
-        # Copy matrix "A"
-        for j in range(D):
-            saltelli_sequence[index, j] = base_sequence[i, j]
-
-        index += 1
-
-        # Cross-sample elements of "B" into "A"
-        for k in range(Dg):
-            for j in range(D):
-                if (not groups and j == k) or (groups and group_names[k] == groups[j]):
-                    saltelli_sequence[index, j] = base_sequence[i, j + D]
-                else:
-                    saltelli_sequence[index, j] = base_sequence[i, j]
-
-            index += 1
-
-        # Cross-sample elements of "A" into "B"
-        # Only needed if you're doing second-order indices (true by default)
-        if calc_second_order:
-            for k in range(Dg):
-                for j in range(D):
-                    if (not groups and j == k) or (
-                        groups and group_names[k] == groups[j]
-                    ):
-                        saltelli_sequence[index, j] = base_sequence[i, j]
-                    else:
-                        saltelli_sequence[index, j] = base_sequence[i, j + D]
-
-                index += 1
-
-        # Copy matrix "B"
-        for j in range(D):
-            saltelli_sequence[index, j] = base_sequence[i, j + D]
-
-        index += 1
-
+    saltelli_sequence = saltelli_sequence.reshape(-1, D)
     saltelli_sequence = scale_samples(saltelli_sequence, problem)
     return saltelli_sequence
 
