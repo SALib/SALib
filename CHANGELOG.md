@@ -47,6 +47,9 @@ https://keepachangelog.com/en/1.0.0/
   for distributions whose `bounds` are parameters (`norm`, `lognorm`,
   `weibull`) rather than a value range (#731). Exact samples for these
   distributions change.
+- ProblemSpec: a single model output of shape `(N, 1)` is analysed like one of
+  shape `(N,)`. FAST returned wrong indices for it, RBD-FAST and delta returned
+  NaN, and most other methods raised an error (#745).
 
 ## [1.4.5]
 

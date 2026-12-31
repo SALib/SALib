@@ -269,3 +269,50 @@ def test_single_group_analyze_parallel():
 
     with pytest.raises(ValueError, match="single parameter or group"):
         sp.analyze_parallel(sobol.analyze, nprocs=2)
+
+
+@pytest.mark.filterwarnings("ignore::UserWarning")
+@pytest.mark.parametrize(
+    "sampler, analyzer, keys",
+    [
+        ("sample_sobol", "analyze_sobol", ["S1", "ST", "S2"]),
+        ("sample_fast", "analyze_fast", ["S1", "ST"]),
+        ("sample_latin", "analyze_rbd_fast", ["S1"]),
+        ("sample_latin", "analyze_delta", ["delta_raw", "S1"]),
+        ("sample_latin", "analyze_pawn", ["median"]),
+        ("sample_latin", "analyze_rsa", ["x1", "x2", "x3"]),
+        ("sample_finite_diff", "analyze_dgsm", ["dgsm"]),
+    ],
+)
+def test_single_column_results(sampler, analyzer, keys):
+    """A single output of shape (N, 1) gives the same indices as shape (N,)."""
+
+    def analyze(func):
+        sp = ProblemSpec({"names": ["x1", "x2", "x3"], "bounds": [[-np.pi, np.pi]] * 3})
+        getattr(sp, sampler)(256, seed=1).evaluate(func)
+        return getattr(sp, analyzer)(seed=1)
+
+    expected = analyze(Ishigami.evaluate)
+    got = analyze(lambda X: Ishigami.evaluate(X).reshape(-1, 1))
+
+    assert got.results.shape == (len(got.samples), 1)
+    for key in keys:
+        np.testing.assert_allclose(
+            got.analysis[key], expected.analysis[key], err_msg=key
+        )
+
+
+@pytest.mark.filterwarnings("ignore::UserWarning")
+def test_single_column_results_analyze_parallel():
+    """analyze_parallel also accepts a single output of shape (N, 1)."""
+    from SALib.analyze import fast
+
+    sp = ProblemSpec({"names": ["x1", "x2", "x3"], "bounds": [[-np.pi, np.pi]] * 3})
+    sp.sample_fast(256, seed=1)
+    Y = Ishigami.evaluate(sp.samples)
+
+    expected = sp.set_results(Y).analyze(fast.analyze, seed=1).analysis
+    got = sp.set_results(Y.reshape(-1, 1)).analyze_parallel(fast.analyze, seed=1)
+
+    np.testing.assert_allclose(got.analysis["S1"], expected["S1"])
+    np.testing.assert_allclose(got.analysis["ST"], expected["ST"])
