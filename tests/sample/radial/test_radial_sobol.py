@@ -82,6 +82,36 @@ def test_radial_jansen_G10():
     ), "Mismatch in identified vs expected sensitive parameters."
 
 
+def test_radial_jansen_conf_bootstrap():
+    """ST_conf must not depend on num_resamples and must match the
+    sampling spread of ST across independent designs."""
+    from SALib.sample.radial.radial_mc import sample as rmc_sample
+    from SALib.test_functions import Ishigami
+
+    problem = {
+        "num_vars": 3,
+        "names": ["x1", "x2", "x3"],
+        "bounds": [[-np.pi, np.pi]] * 3,
+    }
+    N = 500
+    X = rmc_sample(problem, N, seed=1)
+    Y = Ishigami.evaluate(X)
+
+    conf_small = j_analyze(problem, Y, N, num_resamples=200, seed=1)["ST_conf"]
+    conf_large = j_analyze(problem, Y, N, num_resamples=5000, seed=1)["ST_conf"]
+    assert np.allclose(conf_small, conf_large, rtol=0.25)
+
+    # 1.96 * sd of ST over 200 independent designs (N=500, Ishigami)
+    # is about [0.112, 0.076, 0.040].
+    assert np.allclose(conf_large, [0.112, 0.076, 0.040], rtol=0.35)
+
+    # A single parameter must give a finite interval.
+    p1 = {"num_vars": 1, "names": ["x"], "bounds": [[0, 1]]}
+    X1 = rmc_sample(p1, 200, seed=0)
+    conf = j_analyze(p1, X1[:, 0] ** 2, 200, seed=0)["ST_conf"]
+    assert np.all(np.isfinite(conf)) and np.all(conf > 0)
+
+
 if __name__ == "__main__":
     test_radial_jansen_G4()
     test_radial_jansen_G10()
