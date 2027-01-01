@@ -82,11 +82,12 @@ def sample(problem, N, M=4, seed: Optional[Union[int, np.random.Generator]] = No
         z = range(i * N, (i + 1) * N)
 
         # random phase shift on [0, 2pi) following Saltelli et al.
-        # Technometrics 1999
-        phi = 2 * math.pi * rng.random()
+        # Technometrics 1999. Each factor needs its own: factors can share a
+        # frequency, and would have identical samples with a common phase shift.
+        phi = 2 * math.pi * rng.random(D)
 
         for j in range(D):
-            g = 0.5 + (1 / math.pi) * np.arcsin(np.sin(omega2[j] * s + phi))
+            g = 0.5 + (1 / math.pi) * np.arcsin(np.sin(omega2[j] * s + phi[j]))
             X[z, j] = g
 
     X = scale_samples(X, problem)
