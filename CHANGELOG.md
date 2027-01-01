@@ -34,6 +34,8 @@ https://keepachangelog.com/en/1.0.0/
   `mu`, `mu_star`, `sigma` and the `mu_star_conf` bootstrap.
 - Method CLIs: PAWN and RSA use their analysis defaults when optional arguments
   are omitted, and radial elementary effects reads the resample option (#712).
+- Morris command line: `--local False` and `--scaled False` now turn the option
+  off, they were read as true before.
 - Delta analysis: the bias reduction for `delta_raw` now lowers the estimate as
   intended (#711). Exact delta results for a fixed seed change.
 - Triangular distribution: bounds with a negative upper value and a peak of

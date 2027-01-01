@@ -485,7 +485,8 @@ def cli_parse(parser):
     parser.add_argument(
         "-lo",
         "--local",
-        type=bool,
+        # bool("False") is True
+        type=lambda x: (str(x).lower() == "true"),
         required=True,
         default=False,
         help="Use the local optimisation method \
