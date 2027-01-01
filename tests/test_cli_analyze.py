@@ -120,9 +120,9 @@ def test_fast():
     result = subprocess.check_output(analyze_cmd, universal_newlines=True)
 
     expected = """              S1        ST       S1_conf       ST_conf
-x1  2.933824e-01  0.525013  1.321257e-16  1.312176e-16
-x2  4.425383e-01  0.469429  1.098395e-01  1.174880e-01
-x3  2.636727e-34  0.239202  1.820670e-01  5.944182e-02"""
+x1  3.203669e-01  0.573614  1.715056e-16  1.592130e-16
+x2  4.425209e-01  0.469783  1.073215e-01  1.168978e-01
+x3  4.535998e-34  0.239131  1.702024e-01  5.195073e-02"""
 
     col_names = ["Name", "S1", "ST", "S1_conf", "ST_conf"]
 

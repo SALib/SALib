@@ -47,6 +47,10 @@ https://keepachangelog.com/en/1.0.0/
   for distributions whose `bounds` are parameters (`norm`, `lognorm`,
   `weibull`) rather than a value range (#731). Exact samples for these
   distributions change.
+- FAST sampling draws a random phase shift for each factor, instead of one per
+  search curve. With many factors for the sample size (more than about
+  `N / (4 * M**2)`), some factors share a frequency. They no longer get identical
+  samples, which biased `S1` and `ST`. Exact FAST samples for a fixed seed change.
 
 ## [1.4.5]
 
