@@ -694,7 +694,8 @@ def cli_parse(parser):
     )
     parser.add_argument(
         "--scaled",
-        type=bool,
+        # bool("False") is True
+        type=lambda x: (str(x).lower() == "true"),
         required=False,
         default=False,
         help="Scale the results by ratio of stddev of X and Y (Morris)",

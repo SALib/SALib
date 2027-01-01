@@ -7,6 +7,7 @@ import numpy as np
 import pytest
 
 from SALib import analyze, sample
+from SALib.sample.morris import sample as sample_morris
 from SALib.test_functions import Ishigami
 from SALib.util import avail_approaches, read_param_file
 
@@ -87,6 +88,30 @@ def test_analyze_cli(method, tmp_path):
         timeout=120,
     )
     assert result.returncode == 0, result.stdout + result.stderr
+
+
+def test_morris_cli_false(tmp_path):
+    param_file = "src/SALib/test_functions/params/Ishigami.txt"
+    x_file, y_file = str(tmp_path / "X.txt"), str(tmp_path / "Y.txt")
+
+    def run(action, *args):
+        cmd = ["salib", action, "morris", "-p", param_file, "--seed", "1", *args]
+        return subprocess.run(cmd, capture_output=True, text=True, check=True).stdout
+
+    run("sample", "-o", x_file, "-n", "15", "-k", "4", "--local", "False")
+    X = np.loadtxt(x_file)
+    expected = sample_morris(
+        read_param_file(param_file),
+        15,
+        optimal_trajectories=4,
+        local_optimization=False,
+        seed=1,
+    )
+    np.testing.assert_allclose(X, expected)
+
+    np.savetxt(y_file, Ishigami.evaluate(X))
+    files = ["-X", x_file, "-Y", y_file]
+    assert run("analyze", *files, "--scaled", "False") == run("analyze", *files)
 
 
 @pytest.mark.parametrize("method", avail_approaches(sample))
