@@ -15,7 +15,7 @@ exogenous factors on outputs of interest.
 **Requirements:** `NumPy <http://www.numpy.org/>`__,
 `SciPy <http://www.scipy.org/>`__,
 `matplotlib <http://matplotlib.org/>`__,
-`pandas <http://https://pandas.pydata.org/>`__,
+`pandas <https://pandas.pydata.org/>`__,
 Python 3 (from SALib v1.2 onwards SALib does not officially support Python 2)
 
 **Installation:** ``pip install SALib`` or ``pip install .`` or ``conda install SALib``
@@ -116,7 +116,7 @@ Then the ``problem`` dictionary above can be created from the
 
 Lots of other options are included for parameter files, as well as a
 command-line interface. See the `advanced
-section in the documentation <https://salib.readthedocs.io/en/latest/advanced.html>`__.
+section in the documentation <https://salib.readthedocs.io/en/latest/user_guide/advanced.html>`__.
 
 
 Method chaining approach
